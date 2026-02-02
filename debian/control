@@ -1,7 +1,7 @@
-Source: soapyhackrf
+Source: soapyhackrfhtime
 Section: libs
 Priority: optional
-Maintainer: jocover <jiangwei0402@gmail.com>
+Maintainer: 
 Uploaders: Josh Blum <josh@pothosware.com>
 Build-Depends:
     debhelper (>= 9.0.0),
@@ -9,22 +9,22 @@ Build-Depends:
     libhackrf-dev,
     libsoapysdr-dev
 Standards-Version: 4.5.0
-Homepage: https://github.com/pothosware/SoapyHackRF/wiki
-Vcs-Git: https://github.com/pothosware/SoapyHackRF.git
-Vcs-Browser: https://github.com/pothosware/SoapyHackRF
+Homepage: 
+Vcs-Git: https://github.com/fabriziop/SoapyHackRFHTime.git
+Vcs-Browser: https://github.com/fabriziop/SoapyHackRFHTime
 
-Package: soapysdr0.7-module-hackrf
+Package: soapysdr0.7-module-hackrf-htime
 Architecture: any
 Multi-Arch: same
 Depends: ${shlibs:Depends}, ${misc:Depends}
-Description: Soapy HackRF - HackRF device support for Soapy SDR.
- A Soapy module that supports HackRF devices within the Soapy API.
+Description: Soapy HackRF HTime - HackRF HTime device support for Soapy SDR.
+ A Soapy module that supports HackRF HTime devices within the Soapy API.
 
-Package: soapysdr-module-hackrf
+Package: soapysdr-module-hackrf-htime
 Architecture: all
-Depends: soapysdr0.7-module-hackrf, ${misc:Depends}
-Description: Soapy HackRF - HackRF device support for Soapy SDR.
- A Soapy module that supports HackRF devices within the Soapy API.
+Depends: soapysdr0.7-module-hackrf-htime, ${misc:Depends}
+Description: Soapy HackRF HTime - HackRF HTime device support for Soapy SDR.
+ A Soapy module that supports HackRF HTime devices within the Soapy API.
  .
  This is an empty dependency package that pulls in the HackRF module
  for the default version of libsoapysdr.

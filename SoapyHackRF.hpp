@@ -198,7 +198,6 @@ public:
 
 	std::string readSetting(const std::string &key) const;
 
-
 	/*******************************************************************
 	 * Antenna API
 	 ******************************************************************/
@@ -292,10 +291,17 @@ public:
 
 	int hackrf_rx_callback( int8_t *buffer, int32_t length );
 
+	/*******************************************************************
+ 	 * Device recovery support - can be overridden by derived classes
+ 	 ******************************************************************/
+	
+	// Called after device reopen to restore device-specific settings
+	// Base implementation restores clkout_enable and hw_sync_mode
+	// Derived classes can override
+	virtual void restoreDeviceSettings(void);
 
 
-
-private:
+protected:
 
 	SoapySDR::Stream* const TX_STREAM = (SoapySDR::Stream*) 0x1;
 	SoapySDR::Stream* const RX_STREAM = (SoapySDR::Stream*) 0x2;
@@ -326,6 +332,10 @@ private:
 	};
 
 	struct RXStream: Stream {
+		RXStream(): Stream(), vga_gain(0), lna_gain(0), amp_gain(0),
+					samplerate(0), bandwidth(0), frequency(0),
+					overflow(false), burst_end(false), burst_samps(0) {}
+
 		uint32_t vga_gain;
 		uint32_t lna_gain;
 		uint8_t amp_gain;
@@ -334,6 +344,9 @@ private:
 		uint64_t frequency;
 
 		bool overflow;
+
+		bool burst_end;
+		int32_t burst_samps;
 	};
 
 	struct TXStream: Stream {
@@ -365,6 +378,8 @@ private:
 	uint32_t _current_bandwidth;
 
 	uint8_t _current_amp;
+	bool _clkout_enable;
+	bool _hw_sync_mode;
 
 	/// Mutex protecting all use of the hackrf device _dev and other instance variables.
 	/// Most of the hackrf API is thread-safe because it only calls libusb, however
@@ -378,3 +393,4 @@ private:
 
 	SoapyHackRFSession _sess;
 };
+

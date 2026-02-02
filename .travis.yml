@@ -1,5 +1,5 @@
 ########################################################################
-## Travis CI config for SoapyHackRF
+## Travis CI config for SoapyHackRFHTime
 ##
 ## * installs SoapySDR from source
 ## * confirms build and install

@@ -4,6 +4,7 @@
  * Copyright (c) 2015-2016 Wei Jiang
  * Copyright (c) 2015-2017 Josh Blum
  * Copyright (c) 2017 Kevin Mehall
+ * Copyright (c) 2026 Fabrizio Pollastri <mxgbot@gmail.com>
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
  * in the Software without restriction, including without limitation the rights
@@ -20,6 +21,20 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
  * THE SOFTWARE.
  */
+
+// .+
+// .context    : soapy hackrf-htime driver
+// .title      : HackRF HTime Streaming and Data Transfer
+// .kind       : C++ source file
+// .author     : Fabrizio Pollastri <mxgbot@gmail.com>
+// .site       : Revello - Italy
+// .copyright  : (c) 2026 Fabrizio Pollastri
+// .license    : MIT (see LICENSE file)
+// .description
+// Implements RX and TX streaming operations for HackRF HTime devices.
+// Handles data acquisition, transmission, buffering, and timed streaming
+// with precision timing control through the HTime extension.
+// .-
 
 #include "SoapyHackRF.hpp"
 #include <SoapySDR/Logger.hpp>
@@ -55,6 +70,17 @@ int SoapyHackRF::hackrf_rx_callback( int8_t *buffer, int32_t length )
 		_rx_stream.buf_count++;
 	}
 	_buf_cond.notify_one();
+
+	// Handle burst mode termination
+	if(_rx_stream.burst_end)
+	{
+		_rx_stream.burst_samps -= (length/BYTES_PER_SAMPLE);
+		if(_rx_stream.burst_samps <= 0) {
+			_rx_stream.burst_end = false;
+			_rx_stream.burst_samps = 0;
+			return -1;  // Signal to stop streaming
+		}
+	}
 
 	return(0);
 }
@@ -341,11 +367,26 @@ int SoapyHackRF::activateStream(
 
 		SoapySDR_logf(SOAPY_SDR_DEBUG, "Start RX");
 
+		// Check for WAIT_TRIGGER flag and configure burst mode
+		if((flags & SOAPY_SDR_WAIT_TRIGGER)!=0 and numElems!=0) {
+			_rx_stream.burst_end = true;
+			_rx_stream.burst_samps = numElems;
+		} else {
+			_rx_stream.burst_end = false;
+			_rx_stream.burst_samps = 0;
+		}
+
 		//reset buffer tracking before streaming
 		{
+			std::lock_guard<std::mutex> bufLock(_buf_mutex);
 			_rx_stream.buf_count = 0;
 			_rx_stream.buf_head = 0;
 			_rx_stream.buf_tail = 0;
+			_rx_stream.overflow = false;
+			_rx_stream.remainderHandle = -1;
+			_rx_stream.remainderSamps = 0;
+			_rx_stream.remainderOffset = 0;
+			_rx_stream.remainderBuff = nullptr;
 		}
 
 		int ret = hackrf_start_rx(_dev, _hackrf_rx_callback, (void *) this);
@@ -369,6 +410,10 @@ int SoapyHackRF::activateStream(
 			hackrf_set_amp_enable(_dev,(_current_amp > 0)?1 : 0 );
 			hackrf_set_lna_gain(_dev,_rx_stream.lna_gain);
 			hackrf_set_vga_gain(_dev,_rx_stream.vga_gain);
+			
+			// Restore device-specific settings (clkout, hw_sync_mode, HTime trigger delay, divisor, etc.)
+			restoreDeviceSettings();
+			
 			hackrf_start_rx(_dev,_hackrf_rx_callback,(void *) this);
 			ret=hackrf_is_streaming(_dev);
 		}
@@ -462,6 +507,10 @@ int SoapyHackRF::activateStream(
 			hackrf_set_amp_enable(_dev,(_current_amp > 0)?1 : 0 );
 			hackrf_set_txvga_gain(_dev,_tx_stream.vga_gain);
 			hackrf_set_antenna_enable(_dev,_tx_stream.bias);
+			
+			// Restore device-specific settings (clkout, hw_sync_mode, HTime trigger delay, divisor, etc.)
+			restoreDeviceSettings();
+			
 			hackrf_start_tx(_dev,_hackrf_tx_callback,(void *) this);
 			ret=hackrf_is_streaming(_dev);
 		}
@@ -495,6 +544,17 @@ int SoapyHackRF::deactivateStream(
 				SoapySDR::logf(SOAPY_SDR_ERROR, "hackrf_stop_rx() failed -- %s", hackrf_error_name(hackrf_error(ret)));
 			}
 			_current_mode = HACKRF_TRANSCEIVER_MODE_OFF;
+			{
+				std::lock_guard<std::mutex> bufLock(_buf_mutex);
+				_rx_stream.buf_count = 0;
+				_rx_stream.buf_head = 0;
+				_rx_stream.buf_tail = 0;
+				_rx_stream.overflow = false;
+				_rx_stream.remainderHandle = -1;
+				_rx_stream.remainderSamps = 0;
+				_rx_stream.remainderOffset = 0;
+				_rx_stream.remainderBuff = nullptr;
+			}
 		}
 	} else if(stream == TX_STREAM) {
 

@@ -1,8 +1,8 @@
 ########################################################################
-# Build Soapy SDR support module for HackRF
+# Build Soapy SDR support module for HackRF HTime
 ########################################################################
 cmake_minimum_required(VERSION 2.8.12...3.10)
-project(SoapyHackRF CXX)
+project(SoapyHackRFHTime CXX)
 
 find_package(SoapySDR "0.4.0" NO_MODULE)
 if (NOT SoapySDR_FOUND)
@@ -25,6 +25,10 @@ file(READ ${LIBHACKRF_INCLUDE_DIRS}/hackrf.h hackrf_h)
 string(FIND "${hackrf_h}" "hackrf_device_list" has_hackrf_device_list)
 if ("${has_hackrf_device_list}" STREQUAL "-1")
     message(FATAL_ERROR "  libhackrf too old, missing hackrf_device_list API")
+endif()
+string(FIND "${hackrf_h}" "hackrf_time_set_divisor_next_pps" has_hackrf_time_api)
+if ("${has_hackrf_time_api}" STREQUAL "-1")
+    message(FATAL_ERROR "  libhackrf too old, missing hackrf_time_* API")
 endif()
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
@@ -52,12 +56,14 @@ if (APPLE)
 endif(APPLE)
 
 SOAPY_SDR_MODULE_UTIL(
-    TARGET HackRFSupport
+    TARGET HackRFHTimeSupport
     SOURCES
-    HackRF_Registration.cpp
-    HackRF_Settings.cpp
-    HackRF_Streaming.cpp
+    HackRFHTime_Registration.cpp
     HackRF_Session.cpp
+    HackRF_Settings.cpp
+    HackRFHTime_Settings.cpp
+    HackRFHTime_Streaming.cpp
+    HackRFHTime_Session.cpp
     LIBRARIES ${LIBHACKRF_LIBRARIES}
 )
 
@@ -70,4 +76,3 @@ configure_file(
     "${CMAKE_CURRENT_SOURCE_DIR}/cmake/cmake_uninstall.cmake.in"
     "${CMAKE_CURRENT_BINARY_DIR}/cmake_uninstall.cmake"
     IMMEDIATE @ONLY)
-
