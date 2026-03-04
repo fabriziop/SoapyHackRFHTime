@@ -56,6 +56,12 @@ public:
 
 	SoapySDR::ArgInfoList getSettingInfo(void) const;
 
+	/*******************************************************************
+	 * Clocking support
+	 ******************************************************************/
+
+	std::string getClockSource(void) const;
+
 
 	void writeSetting(const std::string &key, const std::string &value);
 
@@ -66,13 +72,13 @@ public:
 	 * Time support - HTime specific
 	 ******************************************************************/
 
-	bool hasHardwareTime(const std::string &what) const;
+	bool hasHardwareTime(const std::string &what = "") const;
 
-	long long getHardwareTime(const std::string &what) const;
+	long long getHardwareTime(const std::string &what = "") const;
 
-	void setHardwareTime(const long long timeNs, const std::string &what);
+	void setHardwareTime(const long long timeNs, const std::string &what = "");
 
-	void setCommandTime(const long long timeNs, const std::string &what);
+	void setCommandTime(const long long timeNs, const std::string &what = "");
 
 	/*******************************************************************
 	 * Device recovery support - override base class

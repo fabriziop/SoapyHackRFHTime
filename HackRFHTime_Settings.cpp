@@ -349,10 +349,6 @@ bool SoapyHackRFHTime::writeHTimeSetting(const std::string &key, const std::stri
 		_mcu_clk_sync = (enable != 0);
 		ret = hackrf_time_set_mcu_clk_sync(_dev, enable);
 	}
-	else
-	{
-		return false;
-	}
 
 	if (ret != HACKRF_SUCCESS)
 	{
@@ -439,7 +435,21 @@ std::string SoapyHackRFHTime::readHTimeSetting(const std::string &key) const
 		return _mcu_clk_sync ? "true" : "false";
 	}
 
-	return "";
+	return false;
+}
+
+std::string SoapyHackRFHTime::getClockSource(void) const
+{
+	std::lock_guard<std::mutex> lock(_device_mutex);
+	uint8_t clock_source = 0;
+	const int ret = hackrf_get_clkin_status(_dev, &clock_source);
+	if (ret != HACKRF_SUCCESS)
+	{
+		SoapySDR_logf(SOAPY_SDR_ERROR, "HTime getClockSource failed: %s", hackrf_error_name(hackrf_error(ret)));
+		return "unknown";
+	}
+
+	return (clock_source) ? "external" : "internal";
 }
 
 bool SoapyHackRFHTime::hasHardwareTime(const std::string &what) const
@@ -481,13 +491,18 @@ void SoapyHackRFHTime::setHardwareTime(const long long timeNs, const std::string
 	std::lock_guard<std::mutex> lock(_device_mutex);
 	int ret = HACKRF_SUCCESS;
 
-	if (what == "NOW" || what == "NEXT_PPS")
+	if (what.empty() || what == "NOW")
 	{
 		ret = hackrf_time_set_seconds_now(_dev, seconds);
 	}
-	else
+	else if (what == "NEXT_PPS")
 	{
 		ret = hackrf_time_set_seconds_next_pps(_dev, seconds);
+	}
+	else
+	{
+		SoapySDR_logf(SOAPY_SDR_ERROR, "HTime setHardwareTime unknown 'what' argument: %s", what.c_str());
+		return;
 	}
 	if (ret == HACKRF_SUCCESS)
 		ret = hackrf_time_set_ticks_now(_dev, ticks);
