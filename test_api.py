@@ -52,6 +52,8 @@ keys = [item.key for item in info]
 
 required_keys = [
     'bias_tx',
+    'clkout_enable',
+    'hw_sync_mode',
     'htime.divisor_next_pps',
     'htime.divisor_one_pps',
     'htime.trig_delay_next_pps',
@@ -72,6 +74,12 @@ print('--- Part 1: Old API tests ---', flush=True)
 bias = dev.readSetting('bias_tx')
 print('%s = bias_tx' % bias, flush=True)
 try:
+    try:
+        clock_source = dev.getClockSource()
+        print('%s = getClockSource()' % clock_source, flush=True)
+    except Exception as ex:
+        print('getClockSource() failed: %s' % ex, flush=True)
+
     ant_list = dev.listAntennas(SoapySDR.SOAPY_SDR_RX, 0)
     print('%s = listAntennas(RX)' % ant_list, flush=True)
     if ant_list:
@@ -162,6 +170,12 @@ try:
     
     print('htime.mcu_clk_sync = 0', flush=True)
     dev.writeSetting('htime.mcu_clk_sync', '0')
+
+    print('clkout_enable = 0', flush=True)
+    dev.writeSetting('clkout_enable', '0')
+
+    print('hw_sync_mode = 0', flush=True)
+    dev.writeSetting('hw_sync_mode', '0')
     
     print('', flush=True)
     
